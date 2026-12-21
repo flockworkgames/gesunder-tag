@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mein gesunder Tag</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f4ef;--card:#fff;--ink:#1f2a24;--mute:#6b766f;--accent:#2f7d5b;--on:#fff;--accent2:#e3f1ea;--line:#e4e1d8}
+@media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1d2621;--ink:#eef2ee;--mute:#93a099;--accent:#5cc79b;--on:#10201a;--accent2:#22362d;--line:#2c3832}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,sans-serif;padding:20px 16px 40px;max-width:520px;margin-inline:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1{font-size:26px;margin:4px 0 2px}
+.sub{color:var(--mute);margin:0 0 16px}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.stats{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin:8px 0 18px}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.item.done{background:var(--accent2)}
+.item.done .t{text-decoration:line-through;color:var(--mute)}
+.chk{width:30px;height:30px;border-radius:50%;border:2px solid var(--accent);background:none;color:var(--on);font-size:18px;line-height:1;flex:none;cursor:pointer;padding:0}
+.done .chk{background:var(--accent)}
+.t{flex:1;min-width:0;overflow-wrap:anywhere}.t small{display:block;color:var(--mute)}
+.x{background:none;border:0;color:var(--mute);font-size:20px;cursor:pointer;padding:4px 8px}
+.cnt{display:flex;align-items:center;gap:8px}
+.cnt button{width:32px;height:32px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px}
+.add{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.add input{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#nn{flex:1 1 160px;min-width:0}
+#nt{flex:0 0 110px}
+.btn{font:inherit;padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:var(--on);cursor:pointer}
+.btn.s{background:var(--accent2);color:var(--ink)}
+.btn:disabled{opacity:.5}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:18px 0}
+.box p{margin:0 0 8px;color:var(--mute);font-size:14px}
+.box .btn{margin-right:8px}
+#upd{border-color:var(--accent)}
+#upd b{color:var(--ink)}
+.note{color:var(--mute);font-size:13px;margin-top:22px}
+.link{font:inherit;background:none;border:0;padding:8px 0;color:var(--accent);text-decoration:underline;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Mein gesunder Tag</h1>
+<p class="sub" id="date"></p>
+<div class="box" id="upd" hidden><p id="updt" role="status"></p><button id="updb" class="btn">Installieren</button></div>
+<div class="bar"><i id="fill"></i></div>
+<div class="stats"><span id="prog"></span><span id="streak"></span></div>
+<div id="list"></div>
+<div class="box"><p id="remst"></p><button id="remb" class="btn">Erinnerungen aktivieren</button><button id="remt" class="btn s">Test</button></div>
+<div class="add">
+<input id="nn" placeholder="Neue Gewohnheit" aria-label="Neue Gewohnheit">
+<input id="nt" type="time" aria-label="Uhrzeit">
+<button id="addb" class="btn">Hinzufügen</button>
+</div>
+<p class="note">Beispielgewohnheiten – du kannst sie löschen oder eigene ergänzen. Dein Stand wird in der App auf diesem Gerät gespeichert.</p>
+<p class="note"><span id="ver"></span> <button id="chk" class="link">Nach Updates suchen</button></p>
+<script>
+const $=id=>document.getElementById(id);
+const N=window.Native; // Handy-Funktionen, siehe MainActivity.java; im normalen Browser nicht vorhanden
+const KEY='gesund-v1'; // nie ändern, sonst sind die gespeicherten Daten weg
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>iso(new Date());
+const DEF=[
+{id:1,n:'Wasser trinken',t:'09:00',goal:8,unit:'Gläser'},
+{id:2,n:'30 Minuten Bewegung / Spaziergang',t:'17:30'},
+{id:3,n:'Obst oder Gemüse zu jeder Mahlzeit',t:'12:30'},
+{id:4,n:'10 Minuten Dehnen oder Atemübung',t:'20:00'},
+{id:5,n:'Bildschirm weg, runterfahren',t:'22:00'},
+{id:6,n:'Schlafen vor 23 Uhr',t:'22:45'}];
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.habits)S={habits:DEF,days:{}};
+const val=(h,d=today())=>(S.days[d]||{})[h.id]||0;
+const set=(h,v)=>{const d=today();(S.days[d]||(S.days[d]={}))[h.id]=v;save();render()};
+const isDone=(h,d=today())=>h.goal?val(h,d)>=h.goal:!!val(h,d);
+const allDone=d=>S.habits.length>0&&S.habits.every(h=>isDone(h,d));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}sync()}
+function sync(){if(N)N.sync(JSON.stringify({on:!!S.remind,date:today(),
+ habits:S.habits.map(h=>({id:String(h.id),n:h.n,t:h.t||'',done:isDone(h)}))}))}
+function streak(){let n=0;const d=new Date();if(!allDone(iso(d)))d.setDate(d.getDate()-1);
+ while(allDone(iso(d))){n++;d.setDate(d.getDate()-1)}return n}
+let shown;
+function button(cls,text,label,fn){const b=document.createElement('button');b.className=cls;b.textContent=text;b.setAttribute('aria-label',label);b.onclick=fn;return b}
+function render(){
+ shown=today();
+ $('date').textContent=new Date().toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long'});
+ const L=$('list');L.innerHTML='';
+ [...S.habits].sort((a,b)=>(a.t||'').localeCompare(b.t||'')).forEach(h=>{
+  const el=document.createElement('div');el.className='item'+(isDone(h)?' done':'');
+  const t=document.createElement('div');t.className='t';t.textContent=h.n;
+  const s=document.createElement('small');s.textContent=[h.t&&h.t+' Uhr',h.goal&&`${val(h)}/${h.goal} ${h.unit}`].filter(Boolean).join(' · ');t.append(s);
+  if(h.goal){const c=document.createElement('div');c.className='cnt';
+   c.append(button('','−','Weniger',()=>set(h,Math.max(0,val(h)-1))),button('','+','Mehr',()=>set(h,val(h)+1)));el.append(t,c)}
+  else el.append(button('chk',isDone(h)?'✓':'','Erledigt',()=>set(h,isDone(h)?0:1)),t);
+  el.append(button('x','×','Löschen',()=>{S.habits=S.habits.filter(k=>k.id!==h.id);save();render()}));
+  L.append(el)});
+ const d=S.habits.filter(h=>isDone(h)).length,n=S.habits.length;
+ $('fill').style.width=(n?d/n*100:0)+'%';
+ $('prog').textContent=`${d} von ${n} erledigt`;
+ const st=streak();$('streak').textContent=st?`🔥 ${st} ${st===1?'Tag':'Tage'} in Folge`:'';
+}
+$('addb').onclick=()=>{
+ const n=$('nn'),t=$('nt');
+ if(!n.value.trim())return;
+ S.habits.push({id:Date.now(),n:n.value.trim(),t:t.value});n.value='';t.value='';save();render()};
+
+/* ---- Erinnerungen ---- */
+let wantOn=false;
+const remOn=()=>!!(N&&S.remind&&N.canNotify());
+function remStatus(){
+ const on=remOn();
+ $('remst').textContent=!N?'Erinnerungen gibt es nur in der Android-App.':on?'🔔 Erinnerungen sind an und kommen auch, wenn die App geschlossen ist.':'🔕 Erinnerungen sind aus.';
+ $('remb').textContent=on?'Ausschalten':'Erinnerungen aktivieren';
+ $('remb').hidden=$('remt').hidden=!N}
+function onPermission(){if(wantOn&&N.canNotify()){wantOn=false;S.remind=true;save()}remStatus()}
+$('remb').onclick=()=>{
+ if(remOn()){S.remind=false;save();remStatus();return}
+ wantOn=true;
+ if(N.canNotify())onPermission();else N.askPermission()};
+$('remt').onclick=()=>{if(N.canNotify())N.test();else N.askPermission()};
+
+/* ---- Updates ---- */
+let manual=false;
+function onUpdate(u){
+ $('chk').disabled=false;
+ $('chk').textContent=u.available||!manual?'Nach Updates suchen':u.error?'Suche fehlgeschlagen – nochmal versuchen':'Du hast die neueste Version ✓';
+ manual=false;
+ if(!u.available)return;
+ const b=document.createElement('b');b.textContent=`Version ${u.name} ist da.`;
+ $('updt').replaceChildren(b,u.notes?` Neu: ${u.notes}`:'');
+ $('updb').disabled=false;$('upd').hidden=false}
+function onUpdateStatus(s){$('updt').textContent=s.text;$('updb').disabled=s.busy;$('upd').hidden=false}
+$('updb').onclick=()=>N.installUpdate();
+$('chk').onclick=()=>{manual=true;$('chk').disabled=true;$('chk').textContent='Suche …';N.checkUpdate()};
+$('ver').textContent=N?`Version ${N.version()} ·`:'';$('chk').hidden=!N;
+
+/* ---- Start, Rückkehr in die App, Tageswechsel ---- */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync();if(N)onPermission()}});
+setInterval(()=>{if(shown!==today()){render();sync()}},30000);
+render();sync();remStatus();
+if(N)N.checkUpdate();
+</script>
+</body>
+</html>

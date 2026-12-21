@@ -1,0 +1,8 @@
+# Niemals veroeffentlichen: der Signaturschluessel
+signing/
+*.p12
+*.jks
+.gradle/
+build/
+local.properties
+.idea/

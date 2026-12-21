@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+// Diese Werte setzt GitHub beim Bauen automatisch.
+def build = (System.getenv('BUILD_NUMBER') ?: '1').toInteger()
+def repo = System.getenv('GITHUB_REPOSITORY') ?: ''
+def keyFile = System.getenv('KEY_FILE')
+def keyPass = System.getenv('KEY_PASS')
+
+android {
+    namespace 'app.gesundertag'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.gesundertag'   // nie aendern, sonst ist es fuer Android eine andere App
+        minSdk 26
+        targetSdk 34
+        versionCode build
+        versionName "1.${build}"
+        buildConfigField 'String', 'REPO', "\"${repo}\""
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (keyFile) release {
+            storeFile file(keyFile)
+            storeType 'PKCS12'
+            storePassword keyPass
+            keyAlias 'gesundertag'
+            keyPassword keyPass
+        }
+    }
+    buildTypes {
+        release { if (keyFile) signingConfig signingConfigs.release }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false }
+}

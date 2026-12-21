@@ -80,7 +80,7 @@ h2{font-size:18px;margin:20px 0 8px}
 <main id="p-rez" hidden>
 <div id="rlist">
 <h1>Rezepte</h1>
-<p class="sub">Gesund, einfach und auch ohne Internet da.</p>
+<p class="sub">Schnelle Hähnchen- und Putengerichte aus Pfanne und Airfryer, auch ohne Internet da.</p>
 <input id="q" type="search" placeholder="Rezept oder Zutat suchen" aria-label="Rezept oder Zutat suchen">
 <div class="cats" id="cats"></div>
 <div id="rs"></div>
@@ -174,7 +174,7 @@ $('ver').textContent=N?`Version ${N.version()} ·`:'';$('chk').hidden=!N;
 
 /* ---- Rezepte (Inhalte stehen in rezepte.js) ---- */
 const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
-const CATS=['Alle','★ Favoriten','Frühstück','Mittagessen','Abendessen','Snack'];
+const CATS=['Alle','★ Favoriten','Hähnchen Pfanne','Pute Pfanne','Airfryer'];
 let cat='Alle',open=null,por=1,listY=0;
 const isFav=r=>(S.fav||[]).includes(r.id);
 const info=r=>[r.k,r.m+' Min.',r.v&&'vegetarisch'].filter(Boolean).join(' · ');
@@ -185,7 +185,7 @@ function renderList(){
  $('cats').replaceChildren(...CATS.map(c=>{const b=mk('button','',c);b.setAttribute('aria-pressed',c===cat);b.onclick=()=>{cat=c;renderList()};return b}));
  const q=$('q').value.trim().toLowerCase();
  const hits=REZEPTE.filter(r=>(cat==='Alle'||(cat===CATS[1]?isFav(r):r.k===cat))&&
-  (r.n+' '+r.z.map(z=>z[2]).join(' ')).toLowerCase().includes(q));
+  (r.n+' '+r.k+' '+r.z.map(z=>z[2]).join(' ')).toLowerCase().includes(q)).sort((a,b)=>a.m-b.m);
  $('rs').replaceChildren(...hits.map(r=>{const b=mk('button','item rez'),t=mk('span','t',r.n);t.append(mk('small','',info(r)));
   b.append(t);if(isFav(r))b.append(mk('span','star','★'));
   b.onclick=()=>{listY=scrollY;open=r;por=r.p;renderOne();scrollTo(0,0)};return b}));
@@ -203,7 +203,11 @@ function renderOne(){
   button('','+','Mehr Portionen',()=>{por=Math.min(12,por+1);renderOne()}));
  const z=mk('ul','zut');r.z.forEach(([a,u,n])=>{const l=mk('li');l.append(mk('b','',a?`${menge(a*por/r.p)} ${u}`.trim():'etwas'),mk('span','',n));z.append(l)});
  const s=mk('ol','steps');r.s.forEach(x=>s.append(mk('li','',x)));
- $('rone').replaceChildren(top,mk('h1','',r.n),mk('p','sub',info(r)),p,mk('h2','','Zutaten'),z,mk('h2','','Zubereitung'),s)}
+ const parts=[top,mk('h1','',r.n),mk('p','sub',info(r)),p,mk('h2','','Zutaten'),z,mk('h2','','Zubereitung'),s];
+ if(r.q){const host=new URL(r.q).hostname.replace(/^www\./,'');
+  parts.push(mk('p','note','Kurz zusammengefasst. Das ganze Rezept mit allen Details steht im Original.'),
+   button('link','Originalrezept auf '+host+' öffnen','Originalrezept im Browser öffnen',()=>{if(N&&N.openUrl)N.openUrl(r.q);else window.open(r.q,'_blank','noopener')}))}
+ $('rone').replaceChildren(...parts)}
 function closeOne(){open=null;renderOne();scrollTo(0,listY)}
 $('q').oninput=renderList;
 

@@ -103,6 +103,20 @@ public class MainActivity extends Activity {
             });
         }
 
+        // Originalrezept im Browser des Handys öffnen (nur https-Links).
+        @JavascriptInterface
+        public void openUrl(String url) {
+            Uri u = Uri.parse(url);
+            if (!"https".equals(u.getScheme())) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                } catch (Exception ignored) {
+                    // Kein Browser installiert
+                }
+            });
+        }
+
         @JavascriptInterface
         public void sync(String json) {
             Reminders.sync(getApplicationContext(), json);

@@ -56,6 +56,10 @@ h2{font-size:18px;margin:20px 0 8px}
 .zut{list-style:none;margin:0;padding:0}
 .zut li{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 .zut b{flex:0 0 100px}
+.nw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 0}
+.nw div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.nw b{display:block;font-size:17px}
+.nw span{font-size:12px;color:var(--mute)}
 .steps{margin:0;padding-left:22px}
 .steps li{margin-bottom:10px;padding-left:4px}
 </style>
@@ -177,7 +181,10 @@ const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 const CATS=['Alle','★ Favoriten','Hähnchen Pfanne','Pute Pfanne','Airfryer'];
 let cat='Alle',open=null,por=1,listY=0;
 const isFav=r=>(S.fav||[]).includes(r.id);
-const info=r=>[r.k,r.m+' Min.',r.v&&'vegetarisch'].filter(Boolean).join(' · ');
+const info=r=>[r.k,r.m+' Min.',r.w&&r.w[0]+' kcal',r.w&&r.w[1]+' g Protein'].filter(Boolean).join(' · ');
+function naehr(r){if(!r.w)return[];const g=mk('div','nw');
+ [[r.w[0],'kcal'],[r.w[1]+' g','Protein'],[r.w[2]+' g','Zucker'],[r.w[3]+' g','Fett']].forEach(([v,l])=>{const d=mk('div');d.append(mk('b','',String(v)),mk('span','',l));g.append(d)});
+ return[mk('h2','','Nährwerte pro Portion'),g,mk('p','note','Geschätzt aus den Zutaten, Bratöl voll mitgerechnet.')]}
 function menge(x){
  if(!x)return'';if(x>=20)return String(Math.round(x));
  const q=Math.max(1,Math.round(x*4)),g=Math.floor(q/4);return(g||'')+['','¼','½','¾'][q%4]}
@@ -203,7 +210,7 @@ function renderOne(){
   button('','+','Mehr Portionen',()=>{por=Math.min(12,por+1);renderOne()}));
  const z=mk('ul','zut');r.z.forEach(([a,u,n])=>{const l=mk('li');l.append(mk('b','',a?`${menge(a*por/r.p)} ${u}`.trim():'etwas'),mk('span','',n));z.append(l)});
  const s=mk('ol','steps');r.s.forEach(x=>s.append(mk('li','',x)));
- const parts=[top,mk('h1','',r.n),mk('p','sub',info(r)),p,mk('h2','','Zutaten'),z,mk('h2','','Zubereitung'),s];
+ const parts=[top,mk('h1','',r.n),mk('p','sub',info(r)),...naehr(r),p,mk('h2','','Zutaten'),z,mk('h2','','Zubereitung'),s];
  if(r.q){const host=new URL(r.q).hostname.replace(/^www\./,'');
   parts.push(mk('p','note','Kurz zusammengefasst. Das ganze Rezept mit allen Details steht im Original.'),
    button('link','Originalrezept auf '+host+' öffnen','Originalrezept im Browser öffnen',()=>{if(N&&N.openUrl)N.openUrl(r.q);else window.open(r.q,'_blank','noopener')}))}

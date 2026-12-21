@@ -64,6 +64,7 @@ const D=[
 [/Walnüsse/,680,15,2.5,65],[/Erdnüsse/,600,25,4,50],
 [/Mehl/,350,10,0.5,1,0,10],[/Paniermehl|Panko/,360,11,3,2,0,10],[/Cornflakes/,370,7,3,1],
 [/Stärke|stärke/,350,0.3,0,0.1,0,10],[/Soßenbinder/,380,0.5,1,3,0,10],
+[/Fladenbrot/,270,9,2,1.5,80],[/Vollkornbrot/,220,8,3,1.5,0,0,50],
 [/Tortilla/,300,9,2,7,60],[/Toast/,250,9,4,4,0,0,30],
 [/Stroganoff/,90,1.5,5,6],[/Geflügel-Sahne-Soße/,100,1.5,3,8],
 [/Senf/,90,6,3,4,0,15],

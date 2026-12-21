@@ -51,6 +51,14 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    /** Die Seite entscheidet: Rezept schliessen, Tab wechseln oder App verlassen. */
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("!!(window.onBack&&onBack())", done -> {
+            if (!"true".equals(done)) finish();
+        });
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         call("onPermission", null);

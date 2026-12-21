@@ -8,7 +8,7 @@
 :root{color-scheme:light dark;--bg:#f6f4ef;--card:#fff;--ink:#1f2a24;--mute:#6b766f;--accent:#2f7d5b;--on:#fff;--accent2:#e3f1ea;--line:#e4e1d8}
 @media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1d2621;--ink:#eef2ee;--mute:#93a099;--accent:#5cc79b;--on:#10201a;--accent2:#22362d;--line:#2c3832}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,sans-serif;padding:20px 16px 40px;max-width:520px;margin-inline:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,sans-serif;padding:20px 16px 100px;max-width:520px;margin-inline:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 h1{font-size:26px;margin:4px 0 2px}
 .sub{color:var(--mute);margin:0 0 16px}
@@ -39,12 +39,32 @@ h1{font-size:26px;margin:4px 0 2px}
 .note{color:var(--mute);font-size:13px;margin-top:22px}
 .link{font:inherit;background:none;border:0;padding:8px 0;color:var(--accent);text-decoration:underline;cursor:pointer}
 [hidden]{display:none!important}
+.tabs{position:fixed;inset:auto 0 0 0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);z-index:2}
+.tabs button{flex:0 1 260px;font:inherit;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;border:0;background:none;color:var(--mute);cursor:pointer}
+.tabs button[aria-current]{color:var(--accent);font-weight:600}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#q{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;font:inherit;font-size:14px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.cats button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.rez{width:100%;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.star{font-size:20px;color:var(--accent)}
+.top{display:flex;justify-content:space-between}
+.por{display:flex;align-items:center;gap:12px;margin:16px 0}
+h2{font-size:18px;margin:20px 0 8px}
+.zut{list-style:none;margin:0;padding:0}
+.zut li{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.zut b{flex:0 0 100px}
+.steps{margin:0;padding-left:22px}
+.steps li{margin-bottom:10px;padding-left:4px}
 </style>
 </head>
 <body>
+<div class="box" id="upd" hidden><p id="updt" role="status"></p><button id="updb" class="btn">Installieren</button></div>
+<main id="p-tag">
 <h1>Mein gesunder Tag</h1>
 <p class="sub" id="date"></p>
-<div class="box" id="upd" hidden><p id="updt" role="status"></p><button id="updb" class="btn">Installieren</button></div>
 <div class="bar"><i id="fill"></i></div>
 <div class="stats"><span id="prog"></span><span id="streak"></span></div>
 <div id="list"></div>
@@ -56,6 +76,22 @@ h1{font-size:26px;margin:4px 0 2px}
 </div>
 <p class="note">Beispielgewohnheiten – du kannst sie löschen oder eigene ergänzen. Dein Stand wird in der App auf diesem Gerät gespeichert.</p>
 <p class="note"><span id="ver"></span> <button id="chk" class="link">Nach Updates suchen</button></p>
+</main>
+<main id="p-rez" hidden>
+<div id="rlist">
+<h1>Rezepte</h1>
+<p class="sub">Gesund, einfach und auch ohne Internet da.</p>
+<input id="q" type="search" placeholder="Rezept oder Zutat suchen" aria-label="Rezept oder Zutat suchen">
+<div class="cats" id="cats"></div>
+<div id="rs"></div>
+</div>
+<div id="rone" hidden></div>
+</main>
+<nav class="tabs">
+<button data-tab="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Mein Tag</button>
+<button data-tab="rez"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6v11z"/></svg>Rezepte</button>
+</nav>
+<script src="rezepte.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const N=window.Native; // Handy-Funktionen, siehe MainActivity.java; im normalen Browser nicht vorhanden
@@ -135,6 +171,55 @@ function onUpdateStatus(s){$('updt').textContent=s.text;$('updb').disabled=s.bus
 $('updb').onclick=()=>N.installUpdate();
 $('chk').onclick=()=>{manual=true;$('chk').disabled=true;$('chk').textContent='Suche …';N.checkUpdate()};
 $('ver').textContent=N?`Version ${N.version()} ·`:'';$('chk').hidden=!N;
+
+/* ---- Rezepte (Inhalte stehen in rezepte.js) ---- */
+const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const CATS=['Alle','★ Favoriten','Frühstück','Mittagessen','Abendessen','Snack'];
+let cat='Alle',open=null,por=1,listY=0;
+const isFav=r=>(S.fav||[]).includes(r.id);
+const info=r=>[r.k,r.m+' Min.',r.v&&'vegetarisch'].filter(Boolean).join(' · ');
+function menge(x){
+ if(!x)return'';if(x>=20)return String(Math.round(x));
+ const q=Math.max(1,Math.round(x*4)),g=Math.floor(q/4);return(g||'')+['','¼','½','¾'][q%4]}
+function renderList(){
+ $('cats').replaceChildren(...CATS.map(c=>{const b=mk('button','',c);b.setAttribute('aria-pressed',c===cat);b.onclick=()=>{cat=c;renderList()};return b}));
+ const q=$('q').value.trim().toLowerCase();
+ const hits=REZEPTE.filter(r=>(cat==='Alle'||(cat===CATS[1]?isFav(r):r.k===cat))&&
+  (r.n+' '+r.z.map(z=>z[2]).join(' ')).toLowerCase().includes(q));
+ $('rs').replaceChildren(...hits.map(r=>{const b=mk('button','item rez'),t=mk('span','t',r.n);t.append(mk('small','',info(r)));
+  b.append(t);if(isFav(r))b.append(mk('span','star','★'));
+  b.onclick=()=>{listY=scrollY;open=r;por=r.p;renderOne();scrollTo(0,0)};return b}));
+ if(!hits.length)$('rs').append(mk('p','sub',cat===CATS[1]&&!q?'Noch keine Favoriten. Tippe in einem Rezept auf den Stern.':'Kein passendes Rezept gefunden.'))}
+function renderOne(){
+ $('rlist').hidden=!!open;$('rone').hidden=!open;
+ if(!open)return renderList();
+ const r=open,top=mk('div','top'),fav=isFav(r);
+ const back=mk('button','link','‹ Alle Rezepte');back.onclick=closeOne;
+ const st=button('link',fav?'★ Favorit':'☆ Merken',fav?'Aus Favoriten entfernen':'Zu Favoriten hinzufügen',()=>{
+  S.fav=fav?S.fav.filter(i=>i!==r.id):[...(S.fav||[]),r.id];save();renderOne()});
+ top.append(back,st);
+ const p=mk('div','por cnt');
+ p.append(button('','−','Weniger Portionen',()=>{por=Math.max(1,por-1);renderOne()}),mk('span','',`${por} ${por===1?'Portion':'Portionen'}`),
+  button('','+','Mehr Portionen',()=>{por=Math.min(12,por+1);renderOne()}));
+ const z=mk('ul','zut');r.z.forEach(([a,u,n])=>{const l=mk('li');l.append(mk('b','',a?`${menge(a*por/r.p)} ${u}`.trim():'etwas'),mk('span','',n));z.append(l)});
+ const s=mk('ol','steps');r.s.forEach(x=>s.append(mk('li','',x)));
+ $('rone').replaceChildren(top,mk('h1','',r.n),mk('p','sub',info(r)),p,mk('h2','','Zutaten'),z,mk('h2','','Zubereitung'),s)}
+function closeOne(){open=null;renderOne();scrollTo(0,listY)}
+$('q').oninput=renderList;
+
+/* ---- Tabs ---- */
+let tab;
+const tabY={};
+function showTab(t){
+ if(t===tab){if(t==='rez'&&open)closeOne();else scrollTo(0,0);return}
+ if(tab)tabY[tab]=scrollY;
+ tab=t;$('p-tag').hidden=t!=='tag';$('p-rez').hidden=t!=='rez';
+ document.querySelectorAll('.tabs button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ scrollTo(0,tabY[t]||0)}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+// Zurück-Taste des Handys: true = hier erledigt, false = App schließen
+function onBack(){if(tab==='rez'){if(open)closeOne();else showTab('tag');return true}return false}
+renderOne();showTab('tag');
 
 /* ---- Start, Rückkehr in die App, Tageswechsel ---- */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync();if(N)onPermission()}});

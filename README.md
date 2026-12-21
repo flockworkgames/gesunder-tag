@@ -3,6 +3,7 @@
 Kleine Android-App für tägliche Gewohnheiten.
 
 - **Aussehen und Inhalt:** `app/src/main/assets/index.html`
+- **Rezepte:** `app/src/main/assets/rezepte.js`
 - **Handy-Funktionen** (Erinnerungen, Updates): `app/src/main/java/app/gesundertag/`
 
 ## Ein Update veröffentlichen
